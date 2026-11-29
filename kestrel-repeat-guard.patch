@@ -1,0 +1,227 @@
+diff --git a/custom_components/assist_harness/agent.py b/custom_components/assist_harness/agent.py
+index b0720dd..18c0376 100644
+--- a/custom_components/assist_harness/agent.py
++++ b/custom_components/assist_harness/agent.py
+@@ -112,6 +112,7 @@ from .spoken_time import (
+     format_spoken_time,
+ )
+ from .trailing_offer import is_action_tool, strip_trailing_offer
++from .tool_repeat import MAX_ITERATIONS_REPLY, REPEATED_CALL_RESULT, call_signature
+ from .localization import get_spoken_symbols
+ from .tools import memory  # [kestrel]
+ 
+@@ -188,6 +189,7 @@ class MCPAssistConversationEntity(ConversationEntity):
+         self.history = ConversationHistory()
+         self._current_chat_log = None  # ChatLog for debug view tracking
+         self._action_succeeded_this_turn = False
++        self._tool_call_signatures: set[str] = set()
+ 
+         # Entity attributes
+         profile_name = entry.data.get("profile_name", "Assist Harness")
+@@ -836,6 +838,7 @@ class MCPAssistConversationEntity(ConversationEntity):
+         """Process user input with ChatLog tracking."""
+         memory.begin_turn()  # [kestrel]
+         self._action_succeeded_this_turn = False
++        self._tool_call_signatures = set()
+         try:
+             _LOGGER.debug("Conversation ID: %s", conversation_id)
+ 
+@@ -1926,6 +1929,18 @@ class MCPAssistConversationEntity(ConversationEntity):
+         try:
+             arguments = self._parse_tool_arguments(arguments_str)
+ 
++            # Skip a call already made this turn so the model answers from the
++            # earlier result instead of looping to max_iterations
++            signature = call_signature(tool_name, arguments)
++            if signature in self._tool_call_signatures:
++                _LOGGER.warning(
++                    "🔁 Skipping repeated tool call: %s %s", tool_name, arguments
++                )
++                return self._tool_result_message(
++                    tool_call_id, tool_name, REPEATED_CALL_RESULT
++                )
++            self._tool_call_signatures.add(signature)
++
+             # Execute the tool
+             result = await self._call_mcp_tool(tool_name, arguments)
+ 
+@@ -1965,7 +1980,12 @@ class MCPAssistConversationEntity(ConversationEntity):
+             _LOGGER.error(f"Error executing tool {tool_name}: {e}")
+             content = json.dumps({"error": str(e)})
+ 
+-        # Format result based on server type
++        return self._tool_result_message(tool_call_id, tool_name, content)
++
++    def _tool_result_message(
++        self, tool_call_id: str, tool_name: str | None, content: str
++    ) -> Dict[str, Any]:
++        """Wrap tool output in the server type's tool message format."""
+         if self.server_type == SERVER_TYPE_OLLAMA:
+             # Ollama doesn't use tool_call_id
+             return {"role": "tool", "tool_name": tool_name, "content": content}
+@@ -2184,6 +2204,8 @@ class MCPAssistConversationEntity(ConversationEntity):
+         # Get MCP tools once
+         tools = await self._get_mcp_tools()
+         conversation_messages = list(messages)
++        # Each loop starts from the original messages, so its repeat check does too
++        self._tool_call_signatures = set()
+ 
+         # Buffers for streaming
+         tool_arg_buffers = {}  # index -> partial JSON string
+@@ -2671,10 +2693,13 @@ class MCPAssistConversationEntity(ConversationEntity):
+                     _LOGGER.warning("Empty response from streaming, retrying...")
+ 
+         # Hit max iterations
++        _LOGGER.warning(
++            "⚠️ Hit maximum iterations (%d) in streaming tool loop", self.max_iterations
++        )
+         if response_text:
+             return response_text
+         else:
+-            return f"I reached the maximum of {self.max_iterations} tool calls while processing your request. Try simplifying your request, or increase the limit in Advanced Settings if you have a complex automation need."
++            return MAX_ITERATIONS_REPLY
+ 
+     async def _call_llm(self, messages: List[Dict[str, Any]]) -> str:
+         """Call LLM API with MCP tools and handle tool execution loop."""
+@@ -2696,6 +2721,8 @@ class MCPAssistConversationEntity(ConversationEntity):
+ 
+         # Keep a mutable copy of messages for the conversation
+         conversation_messages = list(messages)
++        # A fallback after a failed stream starts over, so the repeat check does too
++        self._tool_call_signatures = set()
+ 
+         # Tool execution loop
+         for iteration in range(self.max_iterations):
+@@ -2876,7 +2903,7 @@ class MCPAssistConversationEntity(ConversationEntity):
+         _LOGGER.warning(
+             f"⚠️ Hit maximum iterations ({self.max_iterations}) in tool execution loop"
+         )
+-        return f"I reached the maximum of {self.max_iterations} tool calls while processing your request. Try simplifying your request, or increase the limit in Advanced Settings if you have a complex automation need."
++        return MAX_ITERATIONS_REPLY
+ 
+     async def _execute_actions(
+         self, response_text: str, user_input: ConversationInput
+diff --git a/custom_components/assist_harness/tool_repeat.py b/custom_components/assist_harness/tool_repeat.py
+new file mode 100644
+index 0000000..0bbb3a4
+--- /dev/null
++++ b/custom_components/assist_harness/tool_repeat.py
+@@ -0,0 +1,42 @@
++"""Detect repeated tool calls within one turn, and the spoken give-up reply.
++
++Small models sometimes call the same tool with the same arguments until the
++iteration cap. The agent skips a repeat and returns REPEATED_CALL_RESULT so the
++model answers from the result it already has.
++
++Kept free of Home Assistant imports so the helpers can be unit-tested alone.
++"""
++
++from __future__ import annotations
++
++import json
++from typing import Any
++
++REPEATED_CALL_RESULT = (
++    "Already called with these arguments in this request. "
++    "Use the earlier result. If it does not answer the question, "
++    "reply: I couldn't find that."
++)
++
++# Spoken when the tool loop hits max_iterations; the detail goes to the log
++MAX_ITERATIONS_REPLY = "Sorry, I couldn't work that out."
++
++
++def _normalize(value: Any) -> Any:
++    """Case and surrounding whitespace in strings do not make a call new."""
++    if isinstance(value, str):
++        return value.strip().casefold()
++    if isinstance(value, dict):
++        return {str(key): _normalize(item) for key, item in value.items()}
++    if isinstance(value, (list, tuple)):
++        return [_normalize(item) for item in value]
++    return value
++
++
++def call_signature(name: str | None, arguments: Any) -> str:
++    """Stable key for a tool call; argument order does not matter."""
++    return json.dumps(
++        [name or "", _normalize(arguments if arguments is not None else {})],
++        sort_keys=True,
++        default=str,
++    )
+diff --git a/tests/test_tool_repeat.py b/tests/test_tool_repeat.py
+new file mode 100644
+index 0000000..98b65d3
+--- /dev/null
++++ b/tests/test_tool_repeat.py
+@@ -0,0 +1,70 @@
++"""Unit tests for repeated tool call detection.
++
++The helpers are loaded from the file so these tests do not need Home Assistant.
++"""
++
++from __future__ import annotations
++
++import importlib.util
++from pathlib import Path
++
++_MODULE = (
++    Path(__file__).resolve().parents[1]
++    / "custom_components"
++    / "assist_harness"
++    / "tool_repeat.py"
++)
++_SPEC = importlib.util.spec_from_file_location("tool_repeat", _MODULE)
++_MOD = importlib.util.module_from_spec(_SPEC)
++assert _SPEC.loader is not None
++_SPEC.loader.exec_module(_MOD)
++
++call_signature = _MOD.call_signature
++
++
++def test_same_call_same_signature():
++    a = call_signature("get_weather_forecast", {})
++    b = call_signature("get_weather_forecast", {})
++    assert a == b
++
++
++def test_argument_order_ignored():
++    a = call_signature("discover_entities", {"domain": "light", "name_contains": "lamp"})
++    b = call_signature("discover_entities", {"name_contains": "lamp", "domain": "light"})
++    assert a == b
++
++
++def test_case_and_whitespace_ignored():
++    a = call_signature("search", {"query": "Victoria weather tomorrow"})
++    b = call_signature("search", {"query": "  victoria WEATHER tomorrow "})
++    assert a == b
++
++
++def test_nested_arguments_normalized():
++    a = call_signature("perform_action", {"target": {"entity_id": ["Light.Desk"]}})
++    b = call_signature("perform_action", {"target": {"entity_id": ["light.desk"]}})
++    assert a == b
++
++
++def test_different_arguments_differ():
++    a = call_signature("perform_action", {"domain": "light", "action": "turn_on"})
++    b = call_signature("perform_action", {"domain": "light", "action": "turn_off"})
++    assert a != b
++
++
++def test_different_tools_differ():
++    assert call_signature("search", {"query": "x"}) != call_signature("read_url", {"query": "x"})
++
++
++def test_none_arguments_match_empty():
++    assert call_signature("get_index", None) == call_signature("get_index", {})
++
++
++def test_non_json_values_do_not_raise():
++    call_signature("run_script", {"variables": {"when": object()}})
++
++
++def test_replies_are_speakable():
++    # The give-up reply is spoken by TTS, so it must not mention settings or limits
++    assert "Advanced Settings" not in _MOD.MAX_ITERATIONS_REPLY
++    assert _MOD.MAX_ITERATIONS_REPLY.endswith(".")
