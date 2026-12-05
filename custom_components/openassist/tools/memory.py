@@ -1,6 +1,6 @@
-"""[kestrel] Long-term memory for OpenAssist (fork addition).
+"""Long-term memory for OpenAssist (fork addition).
 
-Talks to Kira's self-hosted memory service (X-API-Key auth, POST /memories, POST /search):
+Talks to the self-hosted memory service (X-API-Key auth, POST /memories, POST /search):
 - tools ``recall_memory(query)`` and ``save_memory(fact)`` for the LLM, and
 - ``schedule_turn_save()``: posts each finished turn to the service for fact extraction
   as a background task, so it never delays the reply and an outage only logs a warning.
@@ -30,7 +30,7 @@ CONF_MEMORY_URL = "memory_url"
 CONF_MEMORY_API_KEY = "memory_api_key"
 CONF_MEMORY_USER_ID = "memory_user_id"
 DEFAULT_MEMORY_URL = "http://127.0.0.1:8890"
-DEFAULT_MEMORY_USER_ID = "kira"
+DEFAULT_MEMORY_USER_ID = "user"
 MEMORY_KEYS = (CONF_MEMORY_ENABLED, CONF_MEMORY_URL, CONF_MEMORY_API_KEY, CONF_MEMORY_USER_ID)
 
 # ---- legacy (Mem0-era) names, read only by migrations ----
@@ -247,8 +247,8 @@ class MemoryTool:
             {
                 "name": "recall_memory",
                 "description": (
-                    "Search long-term memory about Kira (preferences, facts, past "
-                    "conversations). Use when past context or her preferences could matter."
+                    "Search long-term memory about the user (preferences, facts, past "
+                    "conversations). Use when past context or their preferences could matter."
                 ),
                 "inputSchema": {
                     "type": "object",
@@ -265,8 +265,8 @@ class MemoryTool:
             {
                 "name": "save_memory",
                 "description": (
-                    "Save a lasting fact or preference Kira states, as one short sentence "
-                    "(e.g. 'Kira's favourite tea is Earl Grey')."
+                    "Save a lasting fact or preference the user states, as one short sentence "
+                    "(e.g. 'The user's favourite tea is Earl Grey')."
                 ),
                 "inputSchema": {
                     "type": "object",
@@ -339,7 +339,7 @@ class _Registered(Tool):
     id = TOOL_TYPE
     name = "Memory"
     description = (
-        "Long-term memory via Kira's memory service. Enable it, set the service URL "
+        "Long-term memory via the self-hosted memory service. Enable it, set the service URL "
         f"({DEFAULT_MEMORY_URL}), API key, and user id. recall_memory and save_memory are "
         "listed while it is enabled, and each finished turn is saved in the background."
     )

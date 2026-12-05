@@ -238,7 +238,7 @@ def test_inches_are_converted():
     assert _MOD.entry_phrase(entry, "°F", "in", daily=True) == "light rain"
 
 
-# Met.no hourly amounts for Sunday 2026-11-29 in Victoria (local hours 6 to 23):
+# Met.no hourly amounts for Sunday 2026-11-29 (local hours 6 to 23):
 # a 0.2 mm blip at 11, dry until 3 PM, then 0.1 to 1.6 mm through the evening
 METNO_SUNDAY_HOURLY = [0, 0, 0, 0, 0, 0.2, 0, 0, 0, 0.1, 0.4, 1, 0.9, 0.9, 1.6, 0.3, 0.2, 0.5]
 

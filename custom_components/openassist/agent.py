@@ -112,7 +112,7 @@ from .spoken_time import (
 from .trailing_offer import is_action_tool, strip_trailing_offer
 from .tool_repeat import MAX_ITERATIONS_REPLY, REPEATED_CALL_RESULT, call_signature
 from .localization import get_spoken_symbols
-from .tools import memory  # [kestrel]
+from .tools import memory
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -788,7 +788,7 @@ class MCPAssistConversationEntity(ConversationEntity):
             return
 
         try:
-            # [kestrel] HA 2026.10 renamed tool_result= to result=llm.ToolResult(...)
+            # HA 2026.10 renamed tool_result= to result=llm.ToolResult(...)
             if hasattr(llm, "ToolResult"):
                 result_kw = {"result": llm.ToolResult(data=tool_result)}
             else:
@@ -835,7 +835,7 @@ class MCPAssistConversationEntity(ConversationEntity):
         self, user_input: ConversationInput, conversation_id: str
     ) -> ConversationResult:
         """Process user input with ChatLog tracking."""
-        memory.begin_turn()  # [kestrel]
+        memory.begin_turn()
         self._action_succeeded_this_turn = False
         self._tool_call_signatures = set()
         try:
@@ -1225,7 +1225,7 @@ class MCPAssistConversationEntity(ConversationEntity):
             conversation_id, user_input.text, response_text, actions=actions_taken
         )
 
-        # [kestrel] memory: extract memories from this turn in the background
+        # memory: extract memories from this turn in the background
         memory.schedule_turn_save(
             self.hass, self.entry, user_input.text, response_text
         )
@@ -1903,7 +1903,7 @@ class MCPAssistConversationEntity(ConversationEntity):
         arguments_str = function.get("arguments")
 
         _LOGGER.info(f"📞 Processing tool call {tool_call_id}: {tool_name}")
-        memory.note_tool_call(tool_name)  # [kestrel] skip the turn save after save_memory
+        memory.note_tool_call(tool_name)  # skip the turn save after save_memory
 
         try:
             arguments = self._parse_tool_arguments(arguments_str)

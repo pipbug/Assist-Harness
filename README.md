@@ -19,7 +19,7 @@ Optional tools are modules. Add one by dropping a file into `custom_components/o
 
 ## Smart Entity Index
 
-The Smart Entity Index is a lightweight (~400-800 tokens) snapshot of your Home Assistant system structure. The model reads it with the `get_index` tool, so it can choose sensible queries without receiving a full entity dump. The index includes areas, domains, device classes, people, calendars, zones, automations, and scripts. For entities without a standardized `device_class` (for example from custom integrations), LLM gap-filling infers semantic categories from naming patterns. That keeps queries faster and more accurate, and uses about 95% fewer tokens than sending every entity.
+The Smart Entity Index is a lightweight (~400-800 tokens) snapshot of your Home Assistant system structure. The default system prompt includes it through the `{index}` placeholder, so the model can choose sensible queries without receiving a full entity dump. The index includes areas, domains, device classes, people, calendars, zones, automations, and scripts. For entities without a standardized `device_class` (for example from custom integrations), LLM gap-filling infers semantic categories from naming patterns. That keeps queries faster and more accurate, and uses about 95% fewer tokens than sending every entity.
 
 **Enable Smart Entity Index** is a shared setting, on by default. It turns gap-filling on for every profile, because they all use the same MCP server.
 
@@ -57,7 +57,7 @@ OpenAssist was previously named Assist Harness. The integration domain changed f
 
 ### System prompt
 
-Each profile has one **System Prompt** field that holds both the persona and the tool instructions. The default is a short persona line followed by the tool instructions (discovery workflow, device control, scripts, automations, response rules). On a non-English Home Assistant, the persona line is replaced by an instruction to answer in that language.
+Each profile has one **System Prompt** field that holds both the persona and the tool instructions. The default is a short persona line followed by the tool instructions: reply style, tool-use rules, the device workflow, memory, search, weather, follow-ups, worked examples, then the index and per-turn context. It is written for small local models: short imperative rules, fixed fallback replies, and examples in the same format the model sees at runtime. Rules for optional tools (memory, search, weather) tell the model to skip them when the tool is not enabled. On a non-English Home Assistant, the persona line is replaced by an instruction to answer in that language.
 
 These placeholders can appear anywhere in the prompt:
 

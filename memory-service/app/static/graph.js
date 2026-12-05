@@ -40,9 +40,11 @@
     const min = parseFloat($("g-sim").value);
     const withCats = $("g-cats").checked, withTags = $("g-tags").checked;
     nodes = []; edges = []; byId = new Map();
+    const user = (data.user || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const userPrefix = user ? new RegExp(`^${user}(?:['’]s)?\\s+`, "i") : null;
     const add = (n) => { nodes.push(n); byId.set(n.id, n); return n; };
     for (const m of data.memories) {
-      const name = m.text.replace(/^Kira(?:['’]s)?\s+/i, "");
+      const name = userPrefix ? m.text.replace(userPrefix, "") : m.text;
       add({ id: m.id, kind: "mem", label: short(name, 20), full: m.text, m, r: 9 });
     }
     const hub = (id, kind, label) => byId.get(id) || add({ id, kind, label: short(label, 22), full: label, r: kind === "cat" ? 12 : 8 });

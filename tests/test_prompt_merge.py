@@ -22,9 +22,9 @@ from custom_components.openassist.const import (
 def _profile(hass, data: dict, options: dict | None = None) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_ollama_kestrel",
-        title="Ollama - Kestrel",
-        data={"profile_name": "Kestrel", "server_type": "ollama", **data},
+        unique_id="openassist_ollama_atlas",
+        title="Ollama - Atlas",
+        data={"profile_name": "Atlas", "server_type": "ollama", **data},
         options=options or {},
         version=3,
     )

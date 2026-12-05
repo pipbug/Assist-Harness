@@ -82,12 +82,12 @@ def test_decimal_is_not_a_sentence_boundary():
 
 
 def test_save_memory_triggers_strip():
-    text = "I've saved that, miss. Would you like me to adjust anything else?"
+    text = "I've saved that. Would you like me to adjust anything else?"
     assert is_action_tool("save_memory")
     assert is_action_tool("home_save_memory")
     assert (
         strip_trailing_offer(text, action_succeeded=is_action_tool("save_memory"))
-        == "I've saved that, miss."
+        == "I've saved that."
     )
 
 
@@ -124,7 +124,7 @@ def test_action_tool_classification():
 def test_joke_example_offer_is_stripped_without_action():
     text = (
         "It is a rather well-worn one, but it does have its charms. "
-        "Shall I find something else for you, miss?"
+        "Shall I find something else for you?"
     )
     assert (
         strip_trailing_offer(text, action_succeeded=False)
@@ -134,7 +134,7 @@ def test_joke_example_offer_is_stripped_without_action():
 
 def test_clarifying_questions_kept():
     cases = (
-        "I found two lights. Which light, miss?",
+        "I found two lights. Which light?",
         "I am not sure. Did you mean the bedroom lamp?",
         "The heating is ready. What temperature would you like?",
     )
@@ -144,7 +144,7 @@ def test_clarifying_questions_kept():
 
 
 def test_single_sentence_offer_kept():
-    text = "Shall I find something else for you, miss?"
+    text = "Shall I find something else for you?"
     assert is_offer_question(text)
     assert strip_trailing_offer(text, action_succeeded=False) == text
     assert strip_trailing_offer(text, action_succeeded=True) == text

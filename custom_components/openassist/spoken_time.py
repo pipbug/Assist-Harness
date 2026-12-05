@@ -118,14 +118,17 @@ _DAY_PARTS = (" in the morning", " in the afternoon", " in the evening")
 
 # Leading and trailing words that do not change a question's meaning
 _LEAD = re.compile(
-    r"^(?:(?:hey|hi|ok|okay|oh)\s+)?(?:kestrel\s+)?"
+    r"^(?:(?:hey|hi|ok|okay|oh)\s+)?"
     r"(?:(?:please|excuse me|sorry)\s+)?"
     r"(?:(?:can|could|would|will) you (?:please )?tell me\s+|tell me\s+"
     r"|do you know\s+|(?:do )?you know\s+)?"
 )
 _TRAIL = re.compile(
-    r"(?:\s+(?:please|kestrel|miss|then|now|right now|at the moment|today|again))*$"
+    r"(?:\s+(?:please|then|now|right now|at the moment|today|again))*$"
 )
+
+_VOCATIVE_LEAD = re.compile(r"^\s*(?:(?:hey|hi|ok|okay|oh)\s+)?[a-z']+\s*,\s*")
+_VOCATIVE_TRAIL = re.compile(r",\s*[a-z']+\s*[?.!]*\s*$")
 
 _TIME_QUESTIONS = re.compile(
     r"(?:what(?: is|s|'s)? (?:the )?time(?: is it| it is)?"
@@ -148,6 +151,10 @@ _DATE_QUESTIONS = re.compile(
 def _candidates(text: str) -> tuple[str, ...]:
     """The question with fillers removed, with and without trailing fillers."""
     text = text.lower().replace("\u2019", "'")
+    # A name or form of address set off by a comma: "Jarvis, what time is it?",
+    # "Hey Jarvis, ...", "What time is it, sir?"
+    text = _VOCATIVE_LEAD.sub("", text, count=1)
+    text = _VOCATIVE_TRAIL.sub("", text, count=1)
     text = re.sub(r"[^a-z' ]+", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     text = _LEAD.sub("", text, count=1).strip()
@@ -172,7 +179,7 @@ def classify_clock_question(text: str) -> str | None:
 
 
 def clock_answer(kind: str, now: datetime) -> str:
-    """Kestrel's direct answer, such as "It's five to one." """
+    """The direct answer, such as "It's five to one." """
     if kind == "time":
         spoken = format_spoken_time(now.hour, now.minute)
         for part in _DAY_PARTS:

@@ -17,10 +17,10 @@ from custom_components.openassist.const import DOMAIN
 def _entity(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_openai_kestrel",
-        title="OpenAI - Kestrel",
+        unique_id="openassist_openai_atlas",
+        title="OpenAI - Atlas",
         data={
-            "profile_name": "Kestrel",
+            "profile_name": "Atlas",
             "server_type": "openai",
             "model_name": "Qwen3.5-9B",
             "lmstudio_url": "http://127.0.0.1:8010",
@@ -40,7 +40,7 @@ def _input(text: str) -> ConversationInput:
         "conversation_id": None,
         "device_id": None,
         "language": "en",
-        "agent_id": "conversation.openai_kestrel",
+        "agent_id": "conversation.openai_atlas",
     }
     names = {f.name for f in dataclasses.fields(ConversationInput)}
     for field in dataclasses.fields(ConversationInput):

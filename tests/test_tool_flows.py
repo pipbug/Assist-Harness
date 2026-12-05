@@ -50,10 +50,10 @@ def _system(hass, **kwargs):
 def _profile(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_ollama_kira",
-        title="Ollama - Kira",
+        unique_id="openassist_ollama_alex",
+        title="Ollama - Alex",
         data={
-            "profile_name": "Kira",
+            "profile_name": "Alex",
             "server_type": "ollama",
             "model_name": "llama3",
             "system_prompt": "be kind\n\nuse tools",
@@ -167,7 +167,7 @@ async def test_subentry_flows_add_reconfigure_and_delete(hass):
             "memory_enabled": True,
             "memory_url": "http://127.0.0.1:8890",
             "memory_api_key": "tok",
-            "memory_user_id": "kira",
+            "memory_user_id": "alex",
         },
         "external_mcp": {
             "name": "Demo server",
@@ -201,7 +201,7 @@ async def test_subentry_flows_add_reconfigure_and_delete(hass):
     by_type = {sub.subentry_type: sub for sub in entry.subentries.values()}
     assert set(by_type) == set(payloads)
     assert by_type["memory"].data["memory_url"] == "http://127.0.0.1:8890"
-    assert by_type["memory"].data["memory_user_id"] == "kira"
+    assert by_type["memory"].data["memory_user_id"] == "alex"
     assert by_type["brave"].data["api_key"] == "abc"
     assert by_type["searxng"].data["prefix"] == "home_"
     # Drop the external server before the registry connects to it.
@@ -337,7 +337,7 @@ async def test_agent_module_loads_on_this_home_assistant(hass):
 
 
 async def test_v2_options_migrate_to_subentries(hass):
-    """Kira's installed v2 layout: Brave and read_url on the system entry, Mem0-era memory on the profile."""
+    """Alex's installed v2 layout: Brave and read_url on the system entry, Mem0-era memory on the profile."""
     system = MockConfigEntry(
         domain=DOMAIN,
         unique_id=SYSTEM_ENTRY_UNIQUE_ID,
@@ -353,10 +353,10 @@ async def test_v2_options_migrate_to_subentries(hass):
     )
     profile = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_ollama_kira",
-        title="Ollama - Kira",
+        unique_id="openassist_ollama_alex",
+        title="Ollama - Alex",
         version=2,
-        data={"profile_name": "Kira", "model_name": "llama3", "system_prompt": "be kind"},
+        data={"profile_name": "Alex", "model_name": "llama3", "system_prompt": "be kind"},
         options={
             "tools": [
                 {
@@ -367,7 +367,7 @@ async def test_v2_options_migrate_to_subentries(hass):
                         "mem0_enabled": True,
                         "mem0_url": "https://api.mem0.ai",
                         "mem0_api_key": "tok",
-                        "mem0_user_id": "kira",
+                        "mem0_user_id": "alex",
                     },
                 }
             ]
@@ -388,7 +388,7 @@ async def test_v2_options_migrate_to_subentries(hass):
     assert by_type["brave"].data["api_key"] == "abc"
     assert by_type["memory"].data["memory_url"] == "https://api.mem0.ai"
     assert by_type["memory"].data["memory_api_key"] == "tok"
-    assert by_type["memory"].data["memory_user_id"] == "kira"
+    assert by_type["memory"].data["memory_user_id"] == "alex"
     assert by_type["memory"].data["memory_enabled"] is True
     assert not any(key.startswith("mem0_") for key in by_type["memory"].data)
     assert system.minor_version == 3
@@ -698,11 +698,11 @@ async def test_profile_tools_allowlist_migrates_to_disabled_set(hass):
     )
     profile = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_ollama_kira",
-        title="Ollama - Kira",
+        unique_id="openassist_ollama_alex",
+        title="Ollama - Alex",
         version=3,
         minor_version=1,
-        data={"profile_name": "Kira"},
+        data={"profile_name": "Alex"},
         options={"profile_tools": ["read_url"], "system_prompt": "be kind"},
     )
     everyone = MockConfigEntry(
@@ -761,11 +761,11 @@ async def test_system_migration_finishes_a_deferred_allowlist(hass):
     )
     profile = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_ollama_kira",
-        title="Ollama - Kira",
+        unique_id="openassist_ollama_alex",
+        title="Ollama - Alex",
         version=3,
         minor_version=1,
-        data={"profile_name": "Kira"},
+        data={"profile_name": "Alex"},
         options={"profile_tools": ["read_url"]},
     )
     system.add_to_hass(hass)

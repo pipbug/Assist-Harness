@@ -8,14 +8,14 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     postgres_user: str = "memory"
     postgres_password: str = ""
-    postgres_db: str = "kira_memory"
+    postgres_db: str = "memory"
 
     memory_api_key: str = ""
     memory_ui_password: str = ""
     session_secret: str = ""
     openai_api_key: str = ""
     openai_embed_model: str = "text-embedding-3-small"
-    default_user_id: str = "kira"
+    default_user_id: str = "user"
 
     # Phase 1: extraction and dedup
     openai_llm_model: str = "gpt-5.4-nano"

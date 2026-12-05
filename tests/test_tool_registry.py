@@ -237,8 +237,8 @@ async def test_profile_tool_filter_defaults_to_all(hass):
     )
     profile = _entry(
         hass,
-        unique_id="openassist_ollama_kira",
-        data={"profile_name": "Kira"},
+        unique_id="openassist_ollama_alex",
+        data={"profile_name": "Alex"},
         options={},
     )
     registry = get_registry(hass)
@@ -305,7 +305,7 @@ def test_legacy_search_and_memory_migration():
             "mem0_enabled": True,
             "mem0_url": "https://api.mem0.ai",
             "mem0_api_key": "tok",
-            "mem0_user_id": "kira",
+            "mem0_user_id": "alex",
             "system_prompt": "be kind",
         },
         convert_search=False,
@@ -320,7 +320,7 @@ def test_legacy_search_and_memory_migration():
         "memory_enabled": True,
         "memory_url": "https://api.mem0.ai",
         "memory_api_key": "tok",
-        "memory_user_id": "kira",
+        "memory_user_id": "alex",
     }
 
 
@@ -334,11 +334,11 @@ async def test_config_entry_version_migration(hass):
     )
     profile = _entry(
         hass,
-        unique_id="openassist_ollama_kira",
+        unique_id="openassist_ollama_alex",
         version=1,
-        data={"profile_name": "Kira", "model_name": "llama3"},
-        options={"mem0_enabled": False, "mem0_url": "http://127.0.0.1:8888", "mem0_user_id": "kira"},
-        title="Ollama - Kira",
+        data={"profile_name": "Alex", "model_name": "llama3"},
+        options={"mem0_enabled": False, "mem0_url": "http://127.0.0.1:8888", "mem0_user_id": "alex"},
+        title="Ollama - Alex",
     )
     assert await async_migrate_entry(hass, system)
     assert await async_migrate_entry(hass, profile)
@@ -352,7 +352,7 @@ async def test_config_entry_version_migration(hass):
     assert memory["memory_enabled"] is False
     # the retired Mem0 server's address moves to the memory service
     assert memory["memory_url"] == "http://127.0.0.1:8890"
-    assert memory["memory_user_id"] == "kira"
+    assert memory["memory_user_id"] == "alex"
 
     registry = get_registry(hass)
     await registry.async_reload()
@@ -378,11 +378,11 @@ async def test_mcp_assist_import_copies_entries_and_leaves_originals(hass, monke
     )
     old_profile = MockConfigEntry(
         domain="mcp_assist",
-        unique_id="mcp_assist_ollama_kira",
-        title="Ollama - Kira",
+        unique_id="mcp_assist_ollama_alex",
+        title="Ollama - Alex",
         version=1,
         data={
-            "profile_name": "Kira",
+            "profile_name": "Alex",
             "server_type": "ollama",
             "model_name": "llama3",
             "system_prompt": "be kind",
@@ -393,7 +393,7 @@ async def test_mcp_assist_import_copies_entries_and_leaves_originals(hass, monke
             "mem0_enabled": True,
             "mem0_url": "https://api.mem0.ai",
             "mem0_api_key": "tok",
-            "mem0_user_id": "kira",
+            "mem0_user_id": "alex",
         },
     )
     before = {
@@ -435,10 +435,10 @@ async def test_mcp_assist_import_copies_entries_and_leaves_originals(hass, monke
     assert by_type["memory"].data["memory_url"] == "https://api.mem0.ai"
     assert by_type["memory"].data["memory_api_key"] == "tok"
     assert by_type["memory"].data["memory_enabled"] is True
-    assert by_type["memory"].data["memory_user_id"] == "kira"
+    assert by_type["memory"].data["memory_user_id"] == "alex"
 
     new_profile = hass.config_entries.async_entry_for_domain_unique_id(
-        DOMAIN, "openassist_ollama_kira"
+        DOMAIN, "openassist_ollama_alex"
     )
     assert new_profile is not None
     assert new_profile.data["system_prompt"] == "be kind"
@@ -644,7 +644,7 @@ async def test_v3_mem0_subentry_renamed_to_memory(hass):
                         "mem0_enabled": True,
                         "mem0_url": "http://127.0.0.1:8888",
                         "mem0_api_key": "old-key",
-                        "mem0_user_id": "kira",
+                        "mem0_user_id": "alex",
                     }
                 ),
                 subentry_id="SUBMEM0",
@@ -663,11 +663,11 @@ async def test_v3_mem0_subentry_renamed_to_memory(hass):
     )
     profile = MockConfigEntry(
         domain=DOMAIN,
-        unique_id="openassist_openai_kestrel",
-        title="OpenAI - Kestrel",
+        unique_id="openassist_openai_atlas",
+        title="OpenAI - Atlas",
         version=3,
         minor_version=2,
-        data={"profile_name": "Kestrel"},
+        data={"profile_name": "Atlas"},
         options={"disabled_tools": ["SUBMEM0", "SUBREAD"]},
     )
     system.add_to_hass(hass)
@@ -688,7 +688,7 @@ async def test_v3_mem0_subentry_renamed_to_memory(hass):
         "memory_enabled": True,
         "memory_url": "http://127.0.0.1:8890",
         "memory_api_key": "old-key",
-        "memory_user_id": "kira",
+        "memory_user_id": "alex",
     }
     assert profile.options["disabled_tools"] == [memory.subentry_id, "SUBREAD"]
 
@@ -715,7 +715,7 @@ async def test_memory_tool_talks_to_memory_service(hass, monkeypatch):
     async def _search(request):
         seen.append(("/search", await request.json(), request.headers.get("X-API-Key", "")))
         return web.json_response(
-            {"results": [{"id": "1", "text": "Kira's sister is called Maren", "score": 0.6}]}
+            {"results": [{"id": "1", "text": "Alex's sister is called Maren", "score": 0.6}]}
         )
 
     async def _memories(request):
@@ -743,15 +743,15 @@ async def test_memory_tool_talks_to_memory_service(hass, monkeypatch):
     monkeypatch.setattr(memory_tool, "async_get_clientsession", lambda _hass: session)
     try:
         settings = memory_tool.settings_from_config(
-            {"memory_enabled": True, "memory_url": url + "/", "memory_api_key": "k1", "memory_user_id": "kira"}
+            {"memory_enabled": True, "memory_url": url + "/", "memory_api_key": "k1", "memory_user_id": "alex"}
         )
-        assert settings == {"url": url, "api_key": "k1", "user_id": "kira"}
+        assert settings == {"url": url, "api_key": "k1", "user_id": "alex"}
         assert memory_tool.settings_from_config({"memory_enabled": False}) is None
 
         tool = memory_tool.MemoryTool(hass)
         recalled = await tool.handle_call("recall_memory", {"query": "sister"}, settings)
-        assert recalled["content"][0]["text"] == "- Kira's sister is called Maren"
-        saved = await tool.handle_call("save_memory", {"fact": "Kira's cat is called Pixel"}, settings)
+        assert recalled["content"][0]["text"] == "- Alex's sister is called Maren"
+        saved = await tool.handle_call("save_memory", {"fact": "Alex's cat is called Pixel"}, settings)
         assert saved["content"][0]["text"] == "Saved to memory."
         await memory_tool._save_turn(hass, settings, "Good evening", "Good evening, mam.")
         for _ in range(50):
@@ -763,11 +763,11 @@ async def test_memory_tool_talks_to_memory_service(hass, monkeypatch):
         for path, body, key in seen:
             assert key == "k1"
             by_path.setdefault(path, []).append(body)
-        assert by_path["/search"] == [{"query": "sister", "user_id": "kira", "top_k": 5}]
+        assert by_path["/search"] == [{"query": "sister", "user_id": "alex", "top_k": 5}]
         bodies = by_path["/memories"]
-        assert {"text": "Kira's cat is called Pixel", "user_id": "kira", "source": "voice"} in bodies
+        assert {"text": "Alex's cat is called Pixel", "user_id": "alex", "source": "voice"} in bodies
         turn = next(body for body in bodies if "messages" in body)
-        assert turn["source"] == "voice" and turn["user_id"] == "kira"
+        assert turn["source"] == "voice" and turn["user_id"] == "alex"
         assert [m["role"] for m in turn["messages"]] == ["user", "assistant"]
     finally:
         await session.close()

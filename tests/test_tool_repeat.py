@@ -35,8 +35,8 @@ def test_argument_order_ignored():
 
 
 def test_case_and_whitespace_ignored():
-    a = call_signature("search", {"query": "Victoria weather tomorrow"})
-    b = call_signature("search", {"query": "  victoria WEATHER tomorrow "})
+    a = call_signature("search", {"query": "Oslo weather tomorrow"})
+    b = call_signature("search", {"query": "  oslo WEATHER tomorrow "})
     assert a == b
 
 

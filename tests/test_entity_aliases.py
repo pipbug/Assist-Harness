@@ -31,7 +31,7 @@ needs_ha = pytest.mark.skipif(
 def test_suffix_includes_entity_alias():
     suffix = format_aliases_suffix(
         {
-            "entity_id": "light.centauri_carbon_chamber_light",
+            "entity_id": "light.printer_chamber_light",
             "name": "Chamber Light",
             "aliases": ["Chamber Light", "Printer Light"],
         }
@@ -42,13 +42,13 @@ def test_suffix_includes_entity_alias():
 def test_suffix_includes_device_alias_not_already_listed():
     suffix = format_aliases_suffix(
         {
-            "entity_id": "light.centauri_carbon_chamber_light",
+            "entity_id": "light.printer_chamber_light",
             "name": "Chamber Light",
             "aliases": ["Printer Light"],
-            "device_aliases": ["Centauri", "Printer Light"],
+            "device_aliases": ["Chamber", "Printer Light"],
         }
     )
-    assert suffix == " (Aliases: Printer Light, Centauri)"
+    assert suffix == " (Aliases: Printer Light, Chamber)"
 
 
 def test_suffix_empty_when_no_useful_aliases():
@@ -79,16 +79,16 @@ def discovery():
 @needs_ha
 def test_name_contains_matches_resolved_aliases(discovery):
     state = SimpleNamespace(
-        entity_id="light.centauri_carbon_chamber_light",
+        entity_id="light.printer_chamber_light",
         name="Chamber Light",
-        attributes={"friendly_name": "Centauri Carbon Chamber Light"},
+        attributes={"friendly_name": "Printer Chamber Light"},
     )
     entry = SimpleNamespace(aliases=["Printer Light"])
     context = {
         "area": "Bedroom",
         "floor": None,
-        "device": "Centauri Carbon",
-        "device_name": "Centauri Carbon",
+        "device": "Printer",
+        "device_name": "Printer",
         "device_name_by_user": None,
         "area_aliases": [],
         "floor_aliases": [],
@@ -99,7 +99,7 @@ def test_name_contains_matches_resolved_aliases(discovery):
     with patch(
         "custom_components.openassist.discovery.er.async_get_entity_aliases",
         return_value=[
-            "Centauri Carbon Chamber Light",
+            "Printer Chamber Light",
             "Chamber Light",
             "Printer Light",
         ],
@@ -119,7 +119,7 @@ def test_name_contains_matches_raw_registry_aliases(discovery):
     import custom_components.openassist.discovery as discovery_mod
 
     state = SimpleNamespace(
-        entity_id="light.centauri_carbon_chamber_light",
+        entity_id="light.printer_chamber_light",
         name="Chamber Light",
         attributes={},
     )
@@ -147,11 +147,11 @@ def test_name_contains_matches_raw_registry_aliases(discovery):
 @needs_ha
 def test_create_entity_info_includes_aliases(discovery):
     state = SimpleNamespace(
-        entity_id="light.centauri_carbon_chamber_light",
+        entity_id="light.printer_chamber_light",
         name="Chamber Light",
         domain="light",
         state="off",
-        attributes={"friendly_name": "Centauri Carbon Chamber Light"},
+        attributes={"friendly_name": "Printer Chamber Light"},
     )
     entry = SimpleNamespace(aliases=["Printer Light"])
     context = {
@@ -161,8 +161,8 @@ def test_create_entity_info_includes_aliases(discovery):
         "floor": None,
         "floor_id": None,
         "floor_aliases": [],
-        "device": "Centauri Carbon",
-        "device_name": "Centauri Carbon",
+        "device": "Printer",
+        "device_name": "Printer",
         "device_name_by_user": None,
         "device_aliases": [],
         "labels": [],
@@ -179,7 +179,7 @@ def test_create_entity_info_includes_aliases(discovery):
             discovery,
             "_get_entity_aliases",
             return_value=[
-                "Centauri Carbon Chamber Light",
+                "Printer Chamber Light",
                 "Chamber Light",
                 "Printer Light",
             ],
@@ -190,7 +190,7 @@ def test_create_entity_info_includes_aliases(discovery):
         )
 
     assert info["aliases"] == [
-        "Centauri Carbon Chamber Light",
+        "Printer Chamber Light",
         "Chamber Light",
         "Printer Light",
     ]
@@ -203,7 +203,7 @@ def test_format_discovery_results_includes_aliases():
 
     entities = [
         {
-            "entity_id": "light.centauri_carbon_chamber_light",
+            "entity_id": "light.printer_chamber_light",
             "name": "Chamber Light",
             "state": "off",
             "area": "Bedroom",
@@ -228,7 +228,7 @@ def test_format_area_discovery_includes_name_and_aliases():
             "total_found": 1,
         },
         {
-            "entity_id": "light.centauri_carbon_chamber_light",
+            "entity_id": "light.printer_chamber_light",
             "name": "Chamber Light",
             "state": "off",
             "area": "Bedroom",
@@ -248,11 +248,11 @@ async def test_get_entity_details_includes_aliases(discovery):
     import custom_components.openassist.discovery as discovery_mod
 
     state = SimpleNamespace(
-        entity_id="light.centauri_carbon_chamber_light",
+        entity_id="light.printer_chamber_light",
         name="Chamber Light",
         domain="light",
         state="off",
-        attributes={"friendly_name": "Centauri Carbon Chamber Light"},
+        attributes={"friendly_name": "Printer Chamber Light"},
         last_changed=datetime(2026, 11, 23),
         last_updated=datetime(2026, 11, 23),
     )
@@ -269,8 +269,8 @@ async def test_get_entity_details_includes_aliases(discovery):
         "floor": None,
         "floor_id": None,
         "floor_aliases": [],
-        "device": "Centauri Carbon",
-        "device_name": "Centauri Carbon",
+        "device": "Printer",
+        "device_name": "Printer",
         "device_name_by_user": None,
         "device_aliases": [],
         "labels": [],
@@ -302,10 +302,10 @@ async def test_get_entity_details_includes_aliases(discovery):
         patch.object(discovery, "_get_entity_aliases", return_value=["Printer Light"]),
     ):
         details = await discovery.get_entity_details(
-            ["light.centauri_carbon_chamber_light"]
+            ["light.printer_chamber_light"]
         )
 
-    info = details["light.centauri_carbon_chamber_light"]
+    info = details["light.printer_chamber_light"]
     assert info["aliases"] == ["Printer Light"]
     assert info["name"] == "Chamber Light"
     assert "error" not in info

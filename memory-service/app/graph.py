@@ -9,7 +9,7 @@ from .db import Memory
 
 MAX_NODES = 300
 TOP_K = 5
-# Facts about one person all read alike ("Kira ..."), so unrelated pairs already score ~0.46 with
+# Facts about one person all read alike ("<name> ..."), so unrelated pairs already score ~0.46 with
 # text-embedding-3-small. Links below this floor are noise; the page starts higher (0.55).
 MIN_SIM = 0.45
 
@@ -40,6 +40,8 @@ def build_graph(db: Session, user_id: str) -> dict:
     links = similarity_links([m.embedding for m in embedded])
     return {
         "total": total,
+        # facts open with this name; the page drops it from node labels
+        "user": user_id.capitalize(),
         "memories": [
             {
                 "id": str(m.id),
